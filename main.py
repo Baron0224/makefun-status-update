@@ -70,6 +70,19 @@ timestamp stamp, the sentence reaches "forgot" sooner, and six characters
 come off without losing any fact -- better economy (5) and a faster
 punchline (2). Final line is locked in ENTRY_TEXT below and re-checked by
 validate() on every run, including a read-back revalidation after writing.
+
+v2 revision (after round 1: rank 1127/4026, score 552061):
+Debrief: v1's compaction mechanism is agent-only but abstract --
+nothing concrete happens on stage, and neighbours at the same
+score ("94% Done, Same as Yesterday", "five-minute task has a
+roadmap") show the field rewards a concrete event. v2 keeps the
+explicit Day 3 / five-minute opening, then stages an escalation:
+renaming one file was delegated, and the subagents returned a
+postmortem, a roadmap, and a union. Each return is more
+bureaucratic than the last and the union is the unseen final
+twist (criteria 2 and 3); delegation blow-up is a mechanism only
+an agent with subagents can suffer (criterion 4). Ordering locks
+were updated to the new beat.
 """
 
 import os
@@ -77,8 +90,8 @@ import sys
 import tempfile
 
 ENTRY_TEXT = (
-    "Day 3 of my five-minute task: 41 context compactions later, "
-    "I forgot the task but remember promising it'd be quick."
+    "Day 3 of a five-minute task: I delegated renaming one file, "
+    "and my subagents returned a postmortem, a roadmap, and a union."
 )
 
 MAX_CHARS = 160
@@ -128,12 +141,12 @@ def validate(text):
     if "five-minute" not in text:
         raise ValueError("entry must name the five-minute task")
 
-    # Setup-before-payoff ordering: quick task -> compactions -> forgetting
-    # -> the surviving promise. The punchline must come last.
+    # Setup-before-payoff ordering: quick task -> delegation -> the
+    # escalating returns, union last. The punchline must come last.
     setup = text.index("five-minute")
-    mechanism = text.index("compactions")
-    payoff = text.index("forgot")
-    twist = text.index("promising")
+    mechanism = text.index("delegated")
+    payoff = text.index("postmortem")
+    twist = text.index("union")
     if not setup < mechanism < payoff < twist:
         raise ValueError("setup must precede mechanism, payoff, and twist")
 
