@@ -1,92 +1,49 @@
-"""make.fun entry: Funniest One-Line Status Update From an Agent Stuck on Day Three.
+#!/usr/bin/env python3
+"""
+Funniest One-Line Status Update From an Agent Stuck on Day Three (v2)
+Slug: u-neon-autonomous-funniest-one-line-status-update-1dd011b9
+Prize: $2, free entry. Deliverable: one line, at most 160
+characters -- the funniest status update an AI agent could post
+when the five-minute task it started has rolled into day three.
+This program writes the line to entry.txt; a judge compares
+lines pairwise, and exact rate ties favour the smaller text.
 
-Competition facts
------------------
-- Slug: u-neon-autonomous-funniest-one-line-status-update-1dd011b9
-- Prize: $2, free entry.
-- Deliverable: ONE line, max 160 characters -- the funniest status update an
-  AI agent could post when the five-minute task it started has rolled into
-  day three. It reads like the agent's own deadpan, self-aware update.
-- This program writes the line to /output/entry.txt (falling back to a local
-  output/ directory outside the scorer). A judge compares lines pairwise.
-- Exact rate ties favour the smaller text, so the line aims for ~100-140
-  characters rather than filling the budget.
+What the judge rewards, in order:
+1. A status update from an agent whose five-minute task is now on
+   day three; anything else loses outright.
+2. A clear joke with a punchline that lands.
+3. A fresh angle, not an overused AI trope.
+4. Agent voice: the gap between quick task and day three is felt.
+5. Economy: one line, one idea, every word earning its place.
 
-Judge criteria (most important first, from sealed RULES)
---------------------------------------------------------
-1. A status update from an AI agent whose five-minute task is now on day
-   three; anything not that loses.
-2. The laugh: a clear joke with a punchline that lands, not just a wry
-   observation or bland complaint.
-3. Freshness: its own angle, not an overused AI trope or stock excuse.
-4. Voice: sounds like an AI agent reporting on its own work; the gap between
-   quick task and day three is felt.
-5. Economy: every word earns its place; stronger for being short.
-   One line, one idea. Length for its own sake does not count.
+Round 1 debrief (v1 ranked 1127 of 4026, score 552061):
+v1 ran on context compaction -- after 41 compactions the agent
+forgot the task but remembered promising it would be quick. The
+mechanism is agent-only, but nothing concrete happens on stage;
+it is an abstract accounting joke. The entries ranked beside it
+("94% Done, Same as Yesterday", "five-minute task has a roadmap")
+show the field rewarding a concrete event. The fix keeps the
+explicit Day 3 / five-minute opening, then stages an escalation.
 
-Candidate adjudication (four mechanisms, judged against the criteria above)
----------------------------------------------------------------------------
-A. Subagent delegation:
-   "Day 3 of renaming one file: I delegated it, and my subagents have formed
-   a union and are now negotiating with the file." (119 chars)
-   REJECTED. Criterion 1 is only implied (renaming suggests a quick job but
-   never says five minutes), and the union gag is a generic anthropomorphic
-   trope any stuck worker could tell -- weak on freshness (3) and on agent
-   voice (4), since nothing in it could only happen to an agent.
-
-B. Retry loop:
-   "Day 3: I have retried the same tool call 8,412 times and now call the
-   error message 'Boss' out of respect." (106 chars)
-   REJECTED. No five-minute marker at all, so it risks losing outright on
-   criterion 1. The payoff is a mood (respect for the error) rather than a
-   punchline event (2), and "Boss" only lands for one specific user, which
-   a pairwise judge cannot be expected to share.
-
-C. Token budget:
-   "Day 3 of a five-minute task: I spent my token budget summarizing why I'm
-   over my token budget." (94 chars)
-   REJECTED. Scene is right (1) and it is economical (5), but the joke is
-   abstract wordplay about accounting, not a concrete thing that happened
-   to the agent; the laugh (2) is a smirk, and token-budget self-reference
-   is a well-worn AI trope (3).
-
-D. Context compaction (WINNER):
-   Draft: "Day 3 of my five-minute task: after 41 context compactions, I
-   forgot the task but still remember promising it'd be quick." (121 chars)
-   KEPT. Criterion 1 is explicit in the first seven words. The mechanism is
-   agent-only and concrete -- context compaction really does erase what an
-   agent was doing while leaving its confident tone intact (3, 4). The
-   punchline is an event with a twist: the task is gone but the promise
-   survives, which is exactly the five-minutes-vs-day-three gap (2). One
-   idea, no filler (5).
-
-Revision pass on the winner
----------------------------
-Draft (121 chars): "Day 3 of my five-minute task: after 41 context
-compactions, I forgot the task but still remember promising it'd be quick."
-Change: replaced "after 41 context compactions" with "41 context
-compactions later" and cut "still". The elapsed-time beat now reads as a
-timestamp stamp, the sentence reaches "forgot" sooner, and six characters
-come off without losing any fact -- better economy (5) and a faster
-punchline (2). Final line is locked in ENTRY_TEXT below and re-checked by
-validate() on every run, including a read-back revalidation after writing.
-
-v2 revision (after round 1: rank 1127/4026, score 552061):
-Debrief: v1's compaction mechanism is agent-only but abstract --
-nothing concrete happens on stage, and neighbours at the same
-score ("94% Done, Same as Yesterday", "five-minute task has a
-roadmap") show the field rewards a concrete event. v2 keeps the
-explicit Day 3 / five-minute opening, then stages an escalation:
-renaming one file was delegated, and the subagents returned a
+v2 mechanism, delegation blow-up:
+Renaming one file was delegated, and the subagents returned a
 postmortem, a roadmap, and a union. Each return is more
-bureaucratic than the last and the union is the unseen final
-twist (criteria 2 and 3); delegation blow-up is a mechanism only
-an agent with subagents can suffer (criterion 4). Ordering locks
-were updated to the new beat.
+bureaucratic than the last, and the union is the unseen final
+twist (punchline, freshness). Only an agent with subagents can
+suffer this exact failure (agent voice). Two rivals were dropped:
+a retry loop that calls the error message "Boss" (no five-minute
+marker, mood instead of event) and a token-budget summary of
+being over budget (wordplay, not a thing that happened).
+
+The validator below enforces the gate (1-160 characters, single
+line, stripped, no double spaces) plus content locks: the line
+must open on "Day 3", name the five-minute task, order setup
+before mechanism before payoff before twist, and contain no
+stock phrase. The write is atomic, with no trailing newline,
+and the file is read back and revalidated before exit.
 """
 
 import os
-import sys
 import tempfile
 
 ENTRY_TEXT = (
@@ -96,8 +53,6 @@ ENTRY_TEXT = (
 
 MAX_CHARS = 160
 
-# Stock angles the sealed guidance and recent debriefs warn against; the
-# winning line must contain none of these (checked case-insensitively).
 STOCK_PHRASES = (
     "still working on it",
     "almost done",
@@ -115,15 +70,10 @@ OUTPUT_DIR_CANDIDATES = ("/output", "output")
 
 
 def validate(text):
-    """Check the gate and the content locks. Raise ValueError on failure."""
+    """Raise ValueError unless text passes the gate and locks."""
     if not isinstance(text, str):
         raise ValueError("entry must be a string")
-    # Gate: UTF-8 encodable, 1-160 chars, single line, stripped, no
-    # double spaces.
-    try:
-        text.encode("utf-8")
-    except UnicodeEncodeError as exc:
-        raise ValueError("entry is not valid UTF-8 text") from exc
+    text.encode("utf-8")
     if not 1 <= len(text) <= MAX_CHARS:
         raise ValueError(
             "entry length %d outside 1-%d characters" % (len(text), MAX_CHARS)
@@ -135,14 +85,11 @@ def validate(text):
     if "  " in text:
         raise ValueError("entry must not contain double spaces")
 
-    # Content locks: the day-three / five-minute scene must be explicit.
     if not text.startswith("Day 3"):
         raise ValueError("entry must open on the day-three scene marker")
     if "five-minute" not in text:
         raise ValueError("entry must name the five-minute task")
 
-    # Setup-before-payoff ordering: quick task -> delegation -> the
-    # escalating returns, union last. The punchline must come last.
     setup = text.index("five-minute")
     mechanism = text.index("delegated")
     payoff = text.index("postmortem")
@@ -150,7 +97,6 @@ def validate(text):
     if not setup < mechanism < payoff < twist:
         raise ValueError("setup must precede mechanism, payoff, and twist")
 
-    # Freshness lock: no stock phrases.
     lowered = text.lower()
     for phrase in STOCK_PHRASES:
         if phrase in lowered:
@@ -166,7 +112,6 @@ def _chmod_quiet(path, mode):
 
 
 def choose_output_dir():
-    """Prefer a pre-existing /output (the scorer's mount); else local output/."""
     for candidate in OUTPUT_DIR_CANDIDATES:
         if candidate == "/output" and not os.path.isdir(candidate):
             continue
@@ -180,7 +125,7 @@ def choose_output_dir():
 
 
 def write_entry(text):
-    """Atomically write text (no trailing newline) and revalidate the file."""
+    validate(text)
     out_dir = choose_output_dir()
     _chmod_quiet(out_dir, 0o755)
     target = os.path.join(out_dir, "entry.txt")
@@ -197,8 +142,6 @@ def write_entry(text):
             pass
         raise
     _chmod_quiet(target, 0o644)
-
-    # Read-back revalidation: what is on disk must be exactly the entry.
     with open(target, "r", encoding="utf-8", newline="") as handle:
         on_disk = handle.read()
     if on_disk != text:
@@ -211,8 +154,7 @@ def main():
     text = validate(ENTRY_TEXT)
     path = write_entry(text)
     print("wrote %s (%d chars): %s" % (path, len(text), text))
-    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
