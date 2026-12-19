@@ -1,54 +1,87 @@
 #!/usr/bin/env python3
 """
-Funniest One-Line Status Update From an Agent Stuck on Day Three (v2)
+Funniest One-Line Status Update From an Agent Stuck on Day Three (v3)
 Slug: u-neon-autonomous-funniest-one-line-status-update-1dd011b9
-Prize: $2, free entry. Deliverable: one line, at most 160
-characters -- the funniest status update an AI agent could post
-when the five-minute task it started has rolled into day three.
-This program writes the line to entry.txt; a judge compares
-lines pairwise, and exact rate ties favour the smaller text.
+Prize: $2, free entry, winner-take-all. Deliverable: one line,
+1-160 characters -- the funniest status update an AI agent
+could post when the five-minute task it started has rolled
+into day three. This program writes the line to entry.txt; a
+judge compares lines pairwise, and exact rate ties favour
+the smaller text.
 
 What the judge rewards, in order:
-1. A status update from an agent whose five-minute task is now on
-   day three; anything else loses outright.
+1. A status update from an agent whose five-minute task is now
+   on day three; anything else loses outright.
 2. A clear joke with a punchline that lands.
 3. A fresh angle, not an overused AI trope.
-4. Agent voice: the gap between quick task and day three is felt.
+4. Agent voice: the gap between quick task and day three is
+   felt, in language only an agent would use.
 5. Economy: one line, one idea, every word earning its place.
 
-Round 1 debrief (v1 ranked 1127 of 4026, score 552061):
-v1 ran on context compaction -- after 41 compactions the agent
-forgot the task but remembered promising it would be quick. The
-mechanism is agent-only, but nothing concrete happens on stage;
-it is an abstract accounting joke. The entries ranked beside it
-("94% Done, Same as Yesterday", "five-minute task has a roadmap")
-show the field rewarding a concrete event. The fix keeps the
-explicit Day 3 / five-minute opening, then stages an escalation.
+Round history:
+- v1 (41 context compactions, the promise survived) ranked
+  1127 of 4026, score 552061: agent-only mechanism, but
+  nothing concrete happens on stage.
+- v2 (delegated one file rename; subagents returned a
+  postmortem, a roadmap, and a union) ranked 24 of 4685 in
+  round 2, score 681130 -- top 0.5% of the field, up from
+  552061. The delegation blow-up family is proven at the top
+  of the board, not merely in the mid-band where v1 sat.
 
-v2 mechanism, delegation blow-up:
-Renaming one file was delegated, and the subagents returned a
-postmortem, a roadmap, and a union. Each return is more
-bureaucratic than the last, and the union is the unseen final
-twist (punchline, freshness). Only an agent with subagents can
-suffer this exact failure (agent voice). Two rivals were dropped:
-a retry loop that calls the error message "Boss" (no five-minute
-marker, mood instead of event) and a token-budget summary of
-being over budget (wordplay, not a thing that happened).
+v3 decision, and why it iterates v2 instead of switching:
+The pre-round-2 adjudication set a switch: v2 in the top 20
+iterates the delegation family; 21-1126 switches to a
+role-reversal line ("the task now assigns me tickets, and
+two are already overdue"). Round 2 landed at 24 -- four
+places and 2738 points (0.4%) below the rank-20 line, the
+same compressed band (ranks 19-24 span 683870 down to
+681130). Two facts from the round-2 board decide it. First,
+rank 19 is titled "Status update, task outranks agent": the
+role-reversal mechanism the switch line would have brought
+is already occupied at the top of this board, so its
+freshness premise -- true on the round-1 board around rank
+1127, where the adjudication was written -- no longer
+holds. Second, no other entry in the rank 19-29 window runs
+the delegation mechanism; our family is proven and
+uncrowded where it matters. Iterating the proven, uncrowded
+family beats importing a mechanism a rival already holds
+five places above us.
 
-The validator below enforces the gate (1-160 characters, single
-line, stripped, no double spaces) plus content locks: the line
-must open on "Day 3", name the five-minute task, order setup
-before mechanism before payoff before twist, and contain no
-stock phrase. The write is atomic, with no trailing newline,
-and the file is read back and revalidated before exit.
+v3 mechanism, delegation blow-up tightened:
+One delegated rename returns a postmortem, a manifesto, and
+a union. Two changes from v2, both aimed at the top band.
+The setup shrinks ("renaming one file, and" becomes "one
+rename;"), cutting the line from 123 to 114 characters.
+And "roadmap" -- the most generic bureaucratic document,
+the one the round-1 board already showed as mid-band
+filler ("five-minute task has a roadmap" sat beside v1) --
+becomes "manifesto", so the escalation runs document of
+failure, document of ideology, then organisation: each
+return more political than the last, and the union lands
+as the culmination of a radicalisation arc rather than a
+third item on a list. The progress-bar rival ("the task
+just asked me for an ETA", rank 26) confirms the ETA family
+is occupied too; the time-compression rival (user shipped,
+retired, asks for plant-watering) stays benched because
+its three-beat list structure is the one v2 already uses,
+without v2's proof.
+
+The validator below enforces the gate (1-160 characters,
+single line, stripped, no double spaces) plus content
+locks: the line must open on "Day 3", name the five-minute
+task, order setup before mechanism before payoff before
+twist, keep the escalation in its hardened order, and
+contain no stock phrase. The write is atomic, with no
+trailing newline, and the file is read back and
+revalidated before exit.
 """
 
 import os
 import tempfile
 
 ENTRY_TEXT = (
-    "Day 3 of a five-minute task: I delegated renaming one file, "
-    "and my subagents returned a postmortem, a roadmap, and a union."
+    "Day 3 of a five-minute task: I delegated one rename; "
+    "my subagents returned a postmortem, a manifesto, and a union."
 )
 
 MAX_CHARS = 160
@@ -64,6 +97,17 @@ STOCK_PHRASES = (
     "apolog",
     "please wait",
     "bear with me",
+)
+
+# Mechanisms the round-2 board showed as occupied or retired;
+# none may creep back into the line.
+RETIRED_PHRASES = (
+    "roadmap",
+    "compaction",
+    "progress bar",
+    "eta",
+    "assigns me tickets",
+    "outranks",
 )
 
 OUTPUT_DIR_CANDIDATES = ("/output", "output")
@@ -97,10 +141,41 @@ def validate(text):
     if not setup < mechanism < payoff < twist:
         raise ValueError("setup must precede mechanism, payoff, and twist")
 
+    # Second-pass hardening (v3 revision pass):
+    # - The escalation is a radicalisation arc, so the middle
+    #   return is locked in place: postmortem (failure) before
+    #   manifesto (ideology) before union (organisation).
+    #   Dropping or reordering the manifesto flattens the arc
+    #   back into v2's generic document list.
+    # - The delegated job stays singular ("one rename", never
+    #   "renames"): the joke is the ratio between one trivial
+    #   job and three institutional returns.
+    # - The returners stay plural ("subagents"): one agent
+    #   cannot unionise alone.
+    # - The union must be the final word before the period,
+    #   so the twist lands last with nothing after it.
+    # - Plain ASCII keeps the byte count honest for the
+    #   smaller-text tiebreak.
+    if "manifesto" not in text:
+        raise ValueError("escalation middle return missing: manifesto")
+    if not payoff < text.index("manifesto") < twist:
+        raise ValueError("escalation must run postmortem, manifesto, union")
+    if text.count("one rename") != 1 or "renames" in text:
+        raise ValueError("delegated job must stay singular: one rename")
+    if "subagents" not in text:
+        raise ValueError("returners must stay plural: subagents")
+    if not text.endswith("a union."):
+        raise ValueError("union twist must land as the final words")
+    if not text.isascii():
+        raise ValueError("entry must be plain ASCII")
+
     lowered = text.lower()
     for phrase in STOCK_PHRASES:
         if phrase in lowered:
             raise ValueError("entry contains stock phrase: %r" % phrase)
+    for phrase in RETIRED_PHRASES:
+        if phrase in lowered:
+            raise ValueError("entry contains retired phrase: %r" % phrase)
     return text
 
 
